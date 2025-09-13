@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Campus Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chat-container {
+            width: 90%;
+            max-width: 800px;
+            height: 80vh;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .chat-header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .status-indicator {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 12px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8fafc;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            border-bottom-left-radius: 6px;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            margin: 0 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .bot-avatar {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .user-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .chat-input {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .send-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .send-button:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            border-bottom-left-radius: 6px;
+            max-width: 70%;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 3px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #94a3b8;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .quick-action {
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #64748b;
+        }
+
+        .quick-action:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .info-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 8px;
+        }
+
+        .info-card h4 {
+            color: #1e293b;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .info-card p, .info-card li {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .info-card ul {
+            margin: 0;
+            padding-left: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .chat-container {
+                width: 95%;
+                height: 90vh;
+            }
+            
+            .message-content {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>🎓 Smart Campus Assistant</h1>
+            <p>Your AI-powered campus information guide</p>
+            <div class="status-indicator"></div>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-avatar bot-avatar">🤖</div>
+                <div class="message-content">
+                    <p>Hello! I'm your Smart Campus Assistant. I can help you with:</p>
+                    <div class="quick-actions">
+                        <span class="quick-action" onclick="sendQuickMessage('class schedule')">📅 Class Schedules</span>
+                        <span class="quick-action" onclick="sendQuickMessage('dining hall hours')">🍽️ Dining</span>
+                        <span class="quick-action" onclick="sendQuickMessage('library services')">📚 Library</span>
+                        <span class="quick-action" onclick="sendQuickMessage('campus facilities')">🏢 Facilities</span>
+                        <span class="quick-action" onclick="sendQuickMessage('administrative help')">📋 Admin</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chat-input">
+            <div class="input-container">
+                <input type="text" class="input-field" id="messageInput" placeholder="Ask about schedules, facilities, dining, library, or admin procedures..." maxlength="500">
+                <button class="send-button" id="sendButton" onclick="sendMessage()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m22 2-7 20-4-9-9-4 20-7z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Campus Database Simulation
+        const campusDatabase = {
+            schedules: {
+                'computer science': {
+                    'monday': ['CS101 - 9:00 AM - Room A101', 'CS201 - 2:00 PM - Room B205'],
+                    'tuesday': ['CS102 - 10:00 AM - Room A102', 'CS301 - 3:00 PM - Lab C1'],
+                    'wednesday': ['CS101 - 9:00 AM - Room A101', 'CS202 - 1:00 PM - Room B206'],
+                    'thursday': ['CS102 - 10:00 AM - Room A102', 'CS401 - 4:00 PM - Lab C2'],
+                    'friday': ['CS303 - 11:00 AM - Room B301']
+                },
+                'mathematics': {
+                    'monday': ['MATH101 - 8:00 AM - Room M101', 'MATH201 - 3:00 PM - Room M201'],
+                    'tuesday': ['MATH102 - 9:00 AM - Room M102', 'MATH301 - 2:00 PM - Room M301'],
+                    'wednesday': ['MATH101 - 8:00 AM - Room M101', 'MATH202 - 4:00 PM - Room M202'],
+                    'thursday': ['MATH102 - 9:00 AM - Room M102', 'MATH401 - 1:00 PM - Room M401'],
+                    'friday': ['MATH303 - 10:00 AM - Room M303']
+                }
+            },
+            facilities: {
+                'library': {
+                    name: 'Central Library',
+                    hours: 'Mon-Fri: 8:00 AM - 10:00 PM, Sat-Sun: 10:00 AM - 8:00 PM',
+                    location: 'Building A, Ground Floor',
+                    services: ['Book lending', 'Study rooms', 'Computer lab', 'Printing services', 'Research assistance']
+                },
+                'gym': {
+                    name: 'Fitness Center',
+                    hours: 'Mon-Fri: 6:00 AM - 10:00 PM, Sat-Sun: 8:00 AM - 8:00 PM',
+                    location: 'Athletic Complex, Building D',
+                    services: ['Cardio equipment', 'Weight training', 'Group classes', 'Swimming pool', 'Locker rooms']
+                },
+                'cafeteria': {
+                    name: 'Main Dining Hall',
+                    hours: 'Breakfast: 7:00-10:00 AM, Lunch: 11:30 AM-2:30 PM, Dinner: 5:00-8:00 PM',
+                    location: 'Student Center, 2nd Floor',
+                    services: ['Multiple food stations', 'Vegetarian options', 'Halal counter', 'Grab & go items']
+                }
+            },
+            dining: {
+                'main_hall': {
+                    name: 'Main Dining Hall',
+                    hours: 'Breakfast: 7:00-10:00 AM, Lunch: 11:30 AM-2:30 PM, Dinner: 5:00-8:00 PM',
+                    today_menu: ['Grilled Chicken', 'Vegetarian Pasta', 'Fresh Salad Bar', 'Pizza Station', 'Asian Stir Fry'],
+                    location: 'Student Center, 2nd Floor'
+                },
+                'coffee_shop': {
+                    name: 'Campus Coffee',
+                    hours: 'Mon-Fri: 7:00 AM - 9:00 PM, Sat-Sun: 9:00 AM - 6:00 PM',
+                    menu: ['Coffee & Espresso', 'Sandwiches', 'Pastries', 'Smoothies', 'Light snacks'],
+                    location: 'Library Building, 1st Floor'
+                }
+            },
+            library_services: {
+                'borrowing': 'Students can borrow up to 10 books for 3 weeks. Renewals available online.',
+                'study_rooms': 'Group study rooms available for 2-8 people. Book online or at front desk.',
+                'research_help': 'Research librarians available Mon-Fri 9 AM-5 PM for assistance.',
+                'printing': 'Printing available at $0.10/page (B&W), $0.25/page (Color). Use campus card.',
+                'computer_lab': '50 computers available. 2-hour time limit during busy periods.'
+            },
+            administrative: {
+                'registration': {
+                    office: 'Registrar Office - Admin Building, Room 201',
+                    hours: 'Mon-Fri: 8:00 AM - 5:00 PM',
+                    services: ['Course registration', 'Transcript requests', 'Grade changes', 'Academic records']
+                },
+                'financial_aid': {
+                    office: 'Financial Aid Office - Admin Building, Room 105',
+                    hours: 'Mon-Fri: 9:00 AM - 4:00 PM',
+                    services: ['FAFSA help', 'Scholarship applications', 'Payment plans', 'Emergency funds']
+                },
+                'student_services': {
+                    office: 'Student Services - Student Center, 1st Floor',
+                    hours: 'Mon-Fri: 8:00 AM - 6:00 PM',
+                    services: ['ID card services', 'Parking permits', 'Housing assignments', 'Counseling referrals']
+                }
+            }
+        };
+
+        // AI Response Logic
+        class CampusAssistant {
+            constructor() {
+                this.context = [];
+                this.lastQuery = '';
+            }
+
+            processQuery(query) {
+                const lowerQuery = query.toLowerCase();
+                
+                // Schedule queries
+                if (this.containsWords(lowerQuery, ['schedule', 'class', 'classes', 'timetable'])) {
+                    return this.getScheduleInfo(lowerQuery);
+                }
+                
+                // Facility queries
+                if (this.containsWords(lowerQuery, ['facility', 'facilities', 'building', 'location', 'where'])) {
+                    return this.getFacilityInfo(lowerQuery);
+                }
+                
+                // Dining queries
+                if (this.containsWords(lowerQuery, ['dining', 'food', 'cafeteria', 'restaurant', 'eat', 'menu'])) {
+                    return this.getDiningInfo(lowerQuery);
+                }
+                
+                // Library queries
+                if (this.containsWords(lowerQuery, ['library', 'book', 'study', 'research', 'print'])) {
+                    return this.getLibraryInfo(lowerQuery);
+                }
+                
+                // Administrative queries
+                if (this.containsWords(lowerQuery, ['admin', 'registration', 'transcript', 'financial', 'aid', 'office'])) {
+                    return this.getAdministrativeInfo(lowerQuery);
+                }
+                
+                // Greeting
+                if (this.containsWords(lowerQuery, ['hello', 'hi', 'hey', 'help'])) {
+                    return this.getGreeting();
+                }
+                
+                return this.getDefaultResponse();
+            }
+
+            containsWords(text, words) {
+                return words.some(word => text.includes(word));
+            }
+
+            getScheduleInfo(query) {
+                if (query.includes('computer') || query.includes('cs')) {
+                    return this.formatScheduleResponse('Computer Science', campusDatabase.schedules['computer science']);
+                } else if (query.includes('math')) {
+                    return this.formatScheduleResponse('Mathematics', campusDatabase.schedules['mathematics']);
+                } else {
+                    return {
+                        text: "I can help you with class schedules! Which department are you interested in?",
+                        cards: [
+                            {
+                                title: "Available Departments",
+                                content: "<ul><li>Computer Science</li><li>Mathematics</li></ul><p>Just ask about a specific department!</p>"
+                            }
+                        ]
+                    };
+                }
+            }
+
+            formatScheduleResponse(department, schedule) {
+                let response = `Here's the ${department} schedule:`;
+                let scheduleHtml = '<ul>';
+                
+                Object.entries(schedule).forEach(([day, classes]) => {
+                    scheduleHtml += `<li><strong>${day.charAt(0).toUpperCase() + day.slice(1)}:</strong><ul>`;
+                    classes.forEach(cls => {
+                        scheduleHtml += `<li>${cls}</li>`;
+                    });
+                    scheduleHtml += '</ul></li>';
+                });
+                
+                scheduleHtml += '</ul>';
+                
+                return {
+                    text: response,
+                    cards: [{
+                        title: `${department} Weekly Schedule`,
+                        content: scheduleHtml
+                    }]
+                };
+            }
+
+            getFacilityInfo(query) {
+                if (query.includes('library')) {
+                    return this.formatFacilityResponse(campusDatabase.facilities.library);
+                } else if (query.includes('gym') || query.includes('fitness')) {
+                    return this.formatFacilityResponse(campusDatabase.facilities.gym);
+                } else if (query.includes('cafeteria') || query.includes('dining')) {
+                    return this.formatFacilityResponse(campusDatabase.facilities.cafeteria);
+                } else {
+                    return {
+                        text: "Here are the main campus facilities:",
+                        cards: Object.values(campusDatabase.facilities).map(facility => ({
+                            title: facility.name,
+                            content: `<p><strong>Hours:</strong> ${facility.hours}</p><p><strong>Location:</strong> ${facility.location}</p>`
+                        }))
+                    };
+                }
+            }
+
+            formatFacilityResponse(facility) {
+                let servicesHtml = '<ul>';
+                facility.services.forEach(service => {
+                    servicesHtml += `<li>${service}</li>`;
+                });
+                servicesHtml += '</ul>';
+
+                return {
+                    text: `Here's information about ${facility.name}:`,
+                    cards: [{
+                        title: facility.name,
+                        content: `<p><strong>Hours:</strong> ${facility.hours}</p><p><strong>Location:</strong> ${facility.location}</p><p><strong>Services:</strong></p>${servicesHtml}`
+                    }]
+                };
+            }
+
+            getDiningInfo(query) {
+                if (query.includes('hours')) {
+                    return {
+                        text: "Here are the dining hours:",
+                        cards: Object.values(campusDatabase.dining).map(place => ({
+                            title: place.name,
+                            content: `<p><strong>Hours:</strong> ${place.hours}</p><p><strong>Location:</strong> ${place.location}</p>`
+                        }))
+                    };
+                } else if (query.includes('menu')) {
+                    const mainHall = campusDatabase.dining.main_hall;
+                    let menuHtml = '<ul>';
+                    mainHall.today_menu.forEach(item => {
+                        menuHtml += `<li>${item}</li>`;
+                    });
+                    menuHtml += '</ul>';
+                    
+                    return {
+                        text: "Here's today's menu at the Main Dining Hall:",
+                        cards: [{
+                            title: "Today's Menu",
+                            content: menuHtml
+                        }]
+                    };
+                } else {
+                    return {
+                        text: "Here's information about campus dining:",
+                        cards: Object.values(campusDatabase.dining).map(place => ({
+                            title: place.name,
+                            content: `<p><strong>Hours:</strong> ${place.hours}</p><p><strong>Location:</strong> ${place.location}</p>`
+                        }))
+                    };
+                }
+            }
+
+            getLibraryInfo(query) {
+                const services = campusDatabase.library_services;
+                let response = "Here are the library services:";
+                let servicesHtml = '';
+                
+                if (query.includes('borrow') || query.includes('book')) {
+                    servicesHtml = `<p>${services.borrowing}</p>`;
+                } else if (query.includes('study room')) {
+                    servicesHtml = `<p>${services.study_rooms}</p>`;
+                } else if (query.includes('research')) {
+                    servicesHtml = `<p>${services.research_help}</p>`;
+                } else if (query.includes('print')) {
+                    servicesHtml = `<p>${services.printing}</p>`;
+                } else if (query.includes('computer')) {
+                    servicesHtml = `<p>${services.computer_lab}</p>`;
+                } else {
+                    servicesHtml = Object.entries(services).map(([key, value]) => 
+                        `<p><strong>${key.replace('_', ' ').toUpperCase()}:</strong> ${value}</p>`
+                    ).join('');
+                }
+
+                return {
+                    text: response,
+                    cards: [{
+                        title: "Library Services",
+                        content: servicesHtml
+                    }]
+                };
+            }
+
+            getAdministrativeInfo(query) {
+                const admin = campusDatabase.administrative;
+                
+                if (query.includes('registration') || query.includes('registrar')) {
+                    return this.formatAdminResponse('Registration Services', admin.registration);
+                } else if (query.includes('financial') || query.includes('aid')) {
+                    return this.formatAdminResponse('Financial Aid', admin.financial_aid);
+                } else if (query.includes('student services')) {
+                    return this.formatAdminResponse('Student Services', admin.student_services);
+                } else {
+                    return {
+                        text: "Here are the main administrative offices:",
+                        cards: Object.entries(admin).map(([key, office]) => ({
+                            title: key.replace('_', ' ').split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' '),
+                            content: `<p><strong>Office:</strong> ${office.office}</p><p><strong>Hours:</strong> ${office.hours}</p>`
+                        }))
+                    };
+                }
+            }
+
+            formatAdminResponse(title, office) {
+                let servicesHtml = '<ul>';
+                office.services.forEach(service => {
+                    servicesHtml += `<li>${service}</li>`;
+                });
+                servicesHtml += '</ul>';
+
+                return {
+                    text: `Here's information about ${title}:`,
+                    cards: [{
+                        title: title,
+                        content: `<p><strong>Office:</strong> ${office.office}</p><p><strong>Hours:</strong> ${office.hours}</p><p><strong>Services:</strong></p>${servicesHtml}`
+                    }]
+                };
+            }
+
+            getGreeting() {
+                return {
+                    text: "Hello! I'm here to help you with campus information. You can ask me about class schedules, dining options, library services, facilities, or administrative procedures. What would you like to know?"
+                };
+            }
+
+            getDefaultResponse() {
+                return {
+                    text: "I'm here to help with campus information! You can ask me about:\n• Class schedules\n• Campus facilities\n• Dining options\n• Library services\n• Administrative procedures\n\nWhat specific information do you need?"
+                };
+            }
+        }
+
+        // Chat Interface Logic
+        const assistant = new CampusAssistant();
+        const chatMessages = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Add user message
+            addMessage(message, 'user');
+            messageInput.value = '';
+            sendButton.disabled = true;
+
+            // Show typing indicator
+            showTypingIndicator();
+
+            // Process message and respond
+            setTimeout(() => {
+                hideTypingIndicator();
+                const response = assistant.processQuery(message);
+                addBotResponse(response);
+                sendButton.disabled = false;
+            }, 1000 + Math.random() * 1000);
+        }
+
+        function sendQuickMessage(message) {
+            messageInput.value = message;
+            sendMessage();
+        }
+
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = `message-avatar ${sender}-avatar`;
+            avatar.textContent = sender === 'bot' ? '🤖' : '👤';
+            
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            content.textContent = text;
+            
+            if (sender === 'user') {
+                messageDiv.appendChild(content);
+                messageDiv.appendChild(avatar);
+            } else {
+                messageDiv.appendChild(avatar);
+                messageDiv.appendChild(content);
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addBotResponse(response) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot';
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar bot-avatar';
+            avatar.textContent = '🤖';
+            
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            
+            const textP = document.createElement('p');
+            textP.textContent = response.text;
+            content.appendChild(textP);
+            
+            if (response.cards) {
+                response.cards.forEach(card => {
+                    const cardDiv = document.createElement('div');
+                    cardDiv.className = 'info-card';
+                    
+                    const cardTitle = document.createElement('h4');
+                    cardTitle.textContent = card.title;
+                    cardDiv.appendChild(cardTitle);
+                    
+                    const cardContent = document.createElement('div');
+                    cardContent.innerHTML = card.content;
+                    cardDiv.appendChild(cardContent);
+                    
+                    content.appendChild(cardDiv);
+                });
+            }
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(content);
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message bot';
+            typingDiv.id = 'typing-indicator';
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar bot-avatar';
+            avatar.textContent = '🤖';
+            
+            const indicator = document.createElement('div');
+            indicator.className = 'typing-indicator';
+            indicator.innerHTML = `
+                <span>Assistant is typing</span>
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            `;
+            
+            typingDiv.appendChild(avatar);
+            typingDiv.appendChild(indicator);
+            
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const typingIndicator = document.getElementById('typing-indicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+
+        // Focus on input when page loads
+        window.addEventListener('load', () => {
+            messageInput.focus();
+        });
+    </script>
+</body>
+</html>
